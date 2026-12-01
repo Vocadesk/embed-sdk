@@ -4,6 +4,7 @@
 import stylesCss from "./styles.css?inline";
 import type { State } from "../state.js";
 import { createMeterBars } from "./meter-bars.js";
+import { consentCss, createConsent, VOICE_NOTICE_TEXT } from "./consent.js";
 
 const MIC_ICON_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>';
@@ -13,6 +14,10 @@ export interface RenderHandlers {
   onActivate(): void;
   /** Click the small × in the active state — user explicitly hanging up. */
   onHangup(): void;
+  /** "Start call" on the pre-call notice. */
+  onAccept(): void;
+  /** "Cancel" (or Escape / backdrop click) on the pre-call notice. */
+  onCancel(): void;
 }
 
 export interface RenderHandle {
@@ -32,11 +37,16 @@ interface InternalNodes {
   timer: HTMLSpanElement;
 }
 
-export function mountShadow(host: HTMLElement, handlers: RenderHandlers, defaultLabel: string): RenderHandle {
+export function mountShadow(
+  host: HTMLElement,
+  handlers: RenderHandlers,
+  defaultLabel: string,
+  privacyUrl?: string,
+): RenderHandle {
   const shadow = host.attachShadow({ mode: "closed" });
 
   const style = document.createElement("style");
-  style.textContent = stylesCss;
+  style.textContent = stylesCss + consentCss;
   shadow.appendChild(style);
 
   const btn = document.createElement("button");
@@ -71,6 +81,31 @@ export function mountShadow(host: HTMLElement, handlers: RenderHandlers, default
   closeBtn.style.display = "none";
   btn.appendChild(closeBtn);
 
+  // Pre-call notice: a viewport-centred card over a backdrop (the host is
+  // usually a small button, too small to hold it). Still inside the closed
+  // shadow root, so the host page can neither read nor restyle it.
+  const overlay = document.createElement("div");
+  overlay.className = "consent-overlay";
+  overlay.hidden = true;
+  const consent = createConsent({
+    text: VOICE_NOTICE_TEXT,
+    startLabel: "Start call",
+    privacyUrl,
+    onAccept: () => handlers.onAccept(),
+    onCancel: () => {
+      handlers.onCancel();
+      btn.focus();
+    },
+  });
+  overlay.appendChild(consent.root);
+  overlay.addEventListener("click", (ev) => {
+    if (ev.target === overlay) {
+      handlers.onCancel();
+      btn.focus();
+    }
+  });
+  shadow.appendChild(overlay);
+
   const nodes: InternalNodes = { btn, iconHost, labelHost, meter, closeBtn, timer };
 
   let currentLabel = defaultLabel;
@@ -89,6 +124,10 @@ export function mountShadow(host: HTMLElement, handlers: RenderHandlers, default
   function paint(state: State, errorMessage?: string): void {
     currentState = state;
     btn.setAttribute("data-state", state);
+    // Reflected on the host too (as the chat widget does) — a stable outer
+    // hook for operators and e2e tests, which can't reach the closed root.
+    host.setAttribute("data-state", state);
+    overlay.hidden = state !== "notice";
     // Clear transient children every render — keep things simple.
     iconHost.innerHTML = "";
     timer.style.display = "none";
@@ -100,6 +139,12 @@ export function mountShadow(host: HTMLElement, handlers: RenderHandlers, default
       case "idle":
         iconHost.innerHTML = MIC_ICON_SVG;
         labelHost.textContent = currentLabel;
+        break;
+      case "notice":
+        iconHost.innerHTML = MIC_ICON_SVG;
+        labelHost.textContent = currentLabel;
+        btn.disabled = true;
+        consent.focus();
         break;
       case "requesting_mic":
         iconHost.appendChild(spinner());
@@ -147,7 +192,7 @@ export function mountShadow(host: HTMLElement, handlers: RenderHandlers, default
     },
     setLabel(label: string): void {
       currentLabel = label;
-      if (currentState === "idle") {
+      if (currentState === "idle" || currentState === "notice") {
         labelHost.textContent = label;
       }
     },

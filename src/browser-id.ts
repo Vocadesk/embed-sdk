@@ -1,9 +1,16 @@
-// Stable per-browser UUID v4, persisted in localStorage so the same browser
-// looks the same to the embed-gateway across calls.
+// Per-tab-session UUID v4, kept in sessionStorage so the same tab looks the
+// same to the embed-gateway across calls (and the token/release pair always
+// carries the same ID).
 //
-// Used by the gateway's concurrency check (one live call per (embedId, browserId)).
+// Used only by the gateway's concurrency check (one live call per
+// (embedId, browserId)). sessionStorage rather than localStorage so we don't
+// leave a persistent identifier on the visitor's device: it is cleared when
+// the tab closes.
 
 const STORAGE_KEY = "vocadesk_browser_id";
+
+/** Fallback when sessionStorage is unavailable; stable for the page load. */
+let memoryId: string | null = null;
 
 function makeUuid(): string {
   // crypto.randomUUID is in our minimum support matrix (Chrome 88+, Safari
@@ -31,26 +38,34 @@ function makeUuid(): string {
 }
 
 export function getBrowserId(): string {
+  // Older SDK versions persisted this ID in localStorage; drop that copy.
   try {
-    const existing = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+  try {
+    const existing = sessionStorage.getItem(STORAGE_KEY);
     if (existing && existing.length > 0) {
       return existing;
     }
-    const fresh = makeUuid();
-    localStorage.setItem(STORAGE_KEY, fresh);
+    const fresh = memoryId ?? makeUuid();
+    sessionStorage.setItem(STORAGE_KEY, fresh);
     return fresh;
   } catch {
-    // localStorage can throw in private mode or sandboxed iframes. Fall back
-    // to an in-memory ID — concurrency safeguards still work for the duration
-    // of the page load.
-    return makeUuid();
+    // sessionStorage can throw in sandboxed iframes / blocked-storage modes.
+    // Fall back to an in-memory ID that is stable for the page load, so the
+    // token request and the later release carry the same ID.
+    memoryId ??= makeUuid();
+    return memoryId;
   }
 }
 
 /** Test helper — never used in production. */
 export function _resetBrowserId(): void {
+  memoryId = null;
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
   } catch {
     /* ignore */
   }

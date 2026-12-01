@@ -5,19 +5,23 @@
 // ended (there's no WebRTC teardown to wait on).
 //
 // idle
-//  └ activate → connecting
-//               ├ ready       → active
-//               │               ├ stop        → ended   (visitor closes the panel)
-//               │               └ server_end  → ended   ({"type":"end_call"} from server)
-//               ├ ws_failed   → error
-//               └ stop        → idle           (visitor cancels before the session ever started)
+//  └ activate → notice          (AI/recording notice; ChatEmbed auto-accepts
+//               │                after the first acknowledgement per page)
+//               ├ stop        → idle           (visitor cancels the notice)
+//               └ accept      → connecting
+//                               ├ ready       → active
+//                               │               ├ stop        → ended   (visitor closes the panel)
+//                               │               └ server_end  → ended   ({"type":"end_call"} from server)
+//                               ├ ws_failed   → error
+//                               └ stop        → idle           (visitor cancels before the session ever started)
 // ended  └ activate → connecting (restart) | reset → idle (dismiss)
 // error  └ activate → connecting (retry)   | reset → idle (dismiss)
 
-export type ChatState = "idle" | "connecting" | "active" | "ended" | "error";
+export type ChatState = "idle" | "notice" | "connecting" | "active" | "ended" | "error";
 
 export type ChatEvent =
   | "activate" // launcher clicked from idle, or restart/retry clicked from ended/error
+  | "accept" // visitor acknowledged the AI/recording notice
   | "ready" // server sent {"type":"ready"}
   | "ws_failed" // token request failed, socket construction failed, fatal error, or unexpected close
   | "stop" // visitor closed the panel
@@ -27,7 +31,8 @@ export type ChatEvent =
 type TransitionTable = Readonly<Record<ChatState, Readonly<Partial<Record<ChatEvent, ChatState>>>>>;
 
 const TRANSITIONS: TransitionTable = {
-  idle: { activate: "connecting" },
+  idle: { activate: "notice" },
+  notice: { accept: "connecting", stop: "idle" },
   connecting: { ready: "active", ws_failed: "error", stop: "idle" },
   active: { stop: "ended", server_end: "ended", ws_failed: "error" },
   ended: { activate: "connecting", reset: "idle" },

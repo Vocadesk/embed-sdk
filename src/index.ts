@@ -11,6 +11,7 @@ import type { ChatMountOptions, EmbedHandle, MountOptions } from "./types.js";
 
 const ATTR = "data-vocadesk-embed";
 const CHAT_ATTR = "data-vocadesk-chat";
+const PRIVACY_ATTR = "data-vocadesk-privacy-url";
 const BOUND_MARKER = "__vocadeskBound";
 const CHAT_BOUND_MARKER = "__vocadeskChatBound";
 
@@ -29,6 +30,7 @@ function bindElement(el: HTMLElement, overrideOptions?: Partial<MountOptions>): 
     ...(overrideOptions?.label !== undefined ? { label: overrideOptions.label } : {}),
     ...(overrideOptions?.apiUrl !== undefined ? { apiUrl: overrideOptions.apiUrl } : {}),
     ...(overrideOptions?.wssUrl !== undefined ? { wssUrl: overrideOptions.wssUrl } : {}),
+    ...privacyUrlOption(el, overrideOptions?.privacyUrl),
   };
   const embed = new Embed({ host: el, options: opts });
   host[BOUND_MARKER] = embed;
@@ -47,10 +49,17 @@ function bindChatElement(
     embedId,
     ...(overrideOptions?.label !== undefined ? { label: overrideOptions.label } : {}),
     ...(overrideOptions?.apiUrl !== undefined ? { apiUrl: overrideOptions.apiUrl } : {}),
+    ...privacyUrlOption(el, overrideOptions?.privacyUrl),
   };
   const chatEmbed = new ChatEmbed({ host: el, options: opts });
   host[CHAT_BOUND_MARKER] = chatEmbed;
   return chatEmbed;
+}
+
+/** Programmatic option wins over the data attribute; absent → no privacy link. */
+function privacyUrlOption(el: HTMLElement, override?: string): { privacyUrl?: string } {
+  const privacyUrl = override ?? el.getAttribute(PRIVACY_ATTR) ?? undefined;
+  return privacyUrl ? { privacyUrl } : {};
 }
 
 function resolveElement(target: string | HTMLElement): HTMLElement | null {

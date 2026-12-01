@@ -2,6 +2,8 @@
 // same overall shape (state machine + driver + shadow-DOM render handle,
 // pagehide slot release) but for text chat instead of voice:
 //   - no getUserMedia step, so no requesting_mic/mic_denied states
+//   - the AI/recording notice is acknowledged once per embed instance (page
+//     load); later sessions skip straight through it
 //   - the driver is a plain WebSocket (chat-driver.ts), not LiveKit/WebRTC
 //   - the render handle is a launcher-bubble + panel, not a single button
 
@@ -48,6 +50,8 @@ export class ChatEmbed implements EmbedHandle {
    * canonical source for freeing the gateway's concurrency slot.
    */
   private slotHeld = false;
+  /** Visitor has accepted the AI/recording notice on this page load. */
+  private noticeAcknowledged = false;
   private readonly onPageHide = () => this.releaseSlotIfHeld();
 
   constructor(deps: ChatEmbedDeps) {
@@ -66,8 +70,10 @@ export class ChatEmbed implements EmbedHandle {
         onActivate: () => void this.onActivate(),
         onClose: () => this.onUserClose(),
         onSend: (text) => this.onUserSend(text),
+        onAccept: () => void this.onNoticeAccepted(),
       },
       defaultLabel.length > 0 ? defaultLabel : "Chat with us",
+      this.options.privacyUrl,
     );
 
     this.machine.on((next, prev) => this.onStateChanged(next, prev));
@@ -106,14 +112,28 @@ export class ChatEmbed implements EmbedHandle {
     const state = this.machine.state;
     if (state !== "idle" && state !== "ended" && state !== "error") return;
     const next = this.machine.send("activate");
+    if (next === "notice") {
+      // Shown once; after the first acknowledgement go straight through.
+      if (this.noticeAcknowledged) await this.onNoticeAccepted();
+      return;
+    }
     if (next !== "connecting") return;
     await this.startSession();
   }
 
-  /** Panel's × — cancels a pending connect, ends an active session, or dismisses ended/error. */
+  private async onNoticeAccepted(): Promise<void> {
+    if (this.machine.state !== "notice") return;
+    this.noticeAcknowledged = true;
+    this.machine.send("accept"); // → connecting
+    await this.startSession();
+  }
+
+  /** Panel's × (or the notice's Cancel) — cancels the notice or a pending connect, ends an active session, or dismisses ended/error. */
   private onUserClose(): void {
     const state = this.machine.state;
-    if (state === "connecting" || state === "active") {
+    if (state === "notice") {
+      this.machine.send("stop"); // → idle
+    } else if (state === "connecting" || state === "active") {
       this.machine.send("stop");
       this.teardownSession("user_close");
     } else if (state === "ended" || state === "error") {

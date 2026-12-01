@@ -24,7 +24,7 @@ That's it. Drop in the `<script>` tag, drop in a `<div>` (or any element) with `
 - **One script tag.** ~25 kB gzipped, zero dependencies, no third-party network calls.
 - **Shadow DOM rendering.** The SDK can't break your CSS and your CSS can't break it.
 - **Vanilla.** No React, no Vue, no jQuery — drop it into anything.
-- **Mic permission only on click.** No spooky page-load permission prompts.
+- **AI notice before the mic.** On click the visitor first sees "You're about to talk to an AI assistant. This call may be recorded and transcribed." with **Start call** / **Cancel** (plus an optional Privacy link). The microphone is only requested after **Start call** — no spooky page-load permission prompts.
 - **One live call per browser.** Enforced server-side; the SDK surfaces it as a clean error.
 
 ## Theming
@@ -48,6 +48,10 @@ Theme via CSS custom properties on the host element:
 | `--vocadesk-danger`  | `#ff5a5a`   | Error / active pulse             |
 | `--vocadesk-muted`   | rgba(...)   | Timer / muted text               |
 
+### Privacy link
+
+Add `data-vocadesk-privacy-url="https://example.com/privacy"` to the host element (or pass `privacyUrl` to `mount` / `mountChat`) to show a **Privacy** link in the pre-call / pre-chat notice. Only `http(s)` URLs are used; without it the link is omitted.
+
 Width and height are inherited from the host element — set them on the `<button>` (or wrapping element).
 
 The default label is whatever text content you put inside the host element ("Talk to us" in the example above). The SDK clears that text on mount and renders inside a closed shadow root.
@@ -60,6 +64,7 @@ For SPAs where the button doesn't exist on initial HTML, use the JS API:
 const handle = window.Vocadesk.mount("#my-button", {
   embedId: "emb_abc123",
   label: "Speak to support",   // optional — overrides the host element's text content
+  privacyUrl: "https://example.com/privacy", // optional — Privacy link in the AI notice
 });
 
 // Tear down later:
@@ -84,6 +89,8 @@ document.addEventListener("vocadesk:end",   (e) => console.log("ended after", e.
 document.addEventListener("vocadesk:error", (e) => console.warn(e.detail.code, e.detail.message));
 ```
 
+The host element also carries a `data-state` attribute reflecting the widget state (`idle`, `notice`, `requesting_mic`, `mic_denied`, `connecting`, `active`, `ending`, `ended`, `error`).
+
 `vocadesk:error` codes: `mic_denied`, `mic_unavailable`, `token_failed`, `ws_failed`, `concurrent_call_active`, `network`, `unknown`.
 
 ## Browser support
@@ -105,6 +112,7 @@ The SDK only ever talks to:
 - `embed.vocadesk.com` — `POST /v1/tokens` to mint a short-lived JWT.
 - `voice.vocadesk.com` — the WebSocket carrying audio + transcripts.
 - `challenges.cloudflare.com` — only if your embed has `requiresCaptcha=true`.
+- `cdn.jsdelivr.net` — voice calls load `livekit-client` (exact pinned version) from here on the first call. Planned to move to our own CDN.
 
 No analytics, no Sentry, no third-party fonts, no images from CDNs.
 

@@ -1,0 +1,51 @@
+/* Pre-call / pre-chat AI notice — shared by the voice and chat shadow roots. */
+
+.consent {
+  max-width: 320px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--vocadesk-bg);
+  color: var(--vocadesk-fg);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.consent-text {
+  margin: 0 0 8px;
+}
+
+.consent-link {
+  color: var(--vocadesk-accent);
+  font-size: 13px;
+}
+
+.consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.consent-btn {
+  border: 1px solid var(--vocadesk-muted);
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--vocadesk-fg);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.consent-primary {
+  border-color: var(--vocadesk-accent);
+  background: var(--vocadesk-accent);
+}
+
+.consent-btn:focus-visible {
+  outline: 2px solid var(--vocadesk-fg);
+  outline-offset: 2px;
+}

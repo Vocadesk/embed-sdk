@@ -23,14 +23,45 @@ class MemoryStorage {
     return Array.from(this.store.keys())[i] ?? null;
   }
 }
-(globalThis as unknown as { localStorage: MemoryStorage }).localStorage = new MemoryStorage();
+const g = globalThis as unknown as { localStorage: Storage; sessionStorage: Storage };
+g.localStorage = new MemoryStorage() as unknown as Storage;
+const session = new MemoryStorage();
+g.sessionStorage = session as unknown as Storage;
 
 const mod = await import("../../src/browser-id.js");
 const { getBrowserId, _resetBrowserId } = mod;
 
 describe("browserId", () => {
   beforeEach(() => {
+    g.sessionStorage = session as unknown as Storage;
     _resetBrowserId();
+    g.localStorage.clear();
+  });
+
+  it("stores the ID in sessionStorage, not localStorage", () => {
+    const id = getBrowserId();
+    expect(g.sessionStorage.getItem("vocadesk_browser_id")).toBe(id);
+    expect(g.localStorage.getItem("vocadesk_browser_id")).toBeNull();
+  });
+
+  it("removes a legacy persistent ID from localStorage", () => {
+    g.localStorage.setItem("vocadesk_browser_id", "legacy-id");
+    const id = getBrowserId();
+    expect(id).not.toBe("legacy-id");
+    expect(g.localStorage.getItem("vocadesk_browser_id")).toBeNull();
+  });
+
+  it("falls back to a stable in-memory ID when sessionStorage throws", () => {
+    const throwing = {
+      getItem() { throw new Error("blocked"); },
+      setItem() { throw new Error("blocked"); },
+      removeItem() { throw new Error("blocked"); },
+    };
+    g.sessionStorage = throwing as unknown as Storage;
+    const a = getBrowserId();
+    const b = getBrowserId();
+    expect(a).toMatch(/^[0-9a-f-]{36}$/);
+    expect(a).toBe(b);
   });
 
   it("generates a UUID on first call", () => {

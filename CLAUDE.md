@@ -30,8 +30,9 @@ src/
   embed.ts              one Embed instance per host element
   api.ts                POST /v1/tokens
   ws.ts                 WebSocket client + frame parser
-  state.ts              state machine (8 states, 8 events)
-  browser-id.ts         localStorage UUID v4
+  state.ts              voice state machine (9 states, 11 events)
+  chat-state.ts         chat state machine (6 states, 7 events)
+  browser-id.ts         sessionStorage UUID v4 (in-memory fallback)
   version.ts            VERSION constant injected by Vite define()
   config.ts             default API + WSS URLs
   types.ts              shared interfaces
@@ -45,6 +46,7 @@ src/
       playback-processor.js   runs in AudioWorkletGlobalScope
   ui/
     render.ts           Shadow DOM mount + state-driven view
+    consent.ts/.css     pre-call / pre-chat AI + recording notice
     meter-bars.ts       6-segment mic level bars
     styles.css          scoped to shadow root
 
@@ -63,13 +65,26 @@ examples/
 
 ```
 idle
- └ click → requesting_mic
-            ├ mic_granted → connecting
-            │                ├ ws_open_and_started → active
-            │                │                        └ hangup → ending → ws_closed → ended → reset → idle
-            │                └ ws_failed → error → retry → idle
-            └ mic_failed → mic_denied → retry → requesting_mic
+ └ click → notice
+            ├ cancel → idle
+            └ accept → requesting_mic
+                        ├ mic_granted → connecting
+                        │                ├ ws_open_and_started → active
+                        │                │                        └ hangup → ending → ws_closed → ended → reset → idle
+                        │                └ ws_failed → error → retry → idle
+                        └ mic_failed → mic_denied → retry → requesting_mic
 ```
+
+`notice` is the pre-call AI/recording notice ("You're about to talk to an AI
+assistant. This call may be recorded and transcribed." + optional Privacy link
+from `privacyUrl` / `data-vocadesk-privacy-url` + Start call / Cancel). It is
+rendered inside the closed shadow root and **`getUserMedia` must never run
+before `accept`** — the only path to the mic goes through it. Shown before
+every call from `idle`.
+
+Chat (`chat-state.ts`) has the same gate: `idle → activate → notice → accept →
+connecting` (`stop` on the notice → `idle`). `ChatEmbed` shows it once per page
+load and auto-accepts on later sessions.
 
 `active → ended` may be triggered by the user (× button) or by the server (`end_call` frame). Both go through the same teardown.
 
