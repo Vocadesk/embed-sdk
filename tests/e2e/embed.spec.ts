@@ -2,6 +2,45 @@ import { test, expect } from "@playwright/test";
 
 const PAGE_URL = "http://127.0.0.1:8799/examples/plain.html";
 
+// The pre-call AI/recording notice. Runs without LiveKit: getUserMedia is
+// stubbed to count calls and deny, so the flow stops before any network.
+test.describe("pre-call notice", () => {
+  test("notice comes before the mic prompt; Cancel and Start call work", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __gum: number };
+      w.__gum = 0;
+      navigator.mediaDevices.getUserMedia = () => {
+        w.__gum += 1;
+        return Promise.reject(new DOMException("denied", "NotAllowedError"));
+      };
+    });
+    const tokenRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/v1/tokens")) tokenRequests.push(r.url());
+    });
+    const gumCalls = () => page.evaluate(() => (window as unknown as { __gum: number }).__gum);
+
+    await page.goto(PAGE_URL);
+    const host = page.locator("[data-vocadesk-embed]");
+    await host.click();
+    await expect(host).toHaveAttribute("data-state", "notice");
+    expect(await gumCalls()).toBe(0);
+
+    // Escape = Cancel → back to idle, still no mic prompt.
+    await page.keyboard.press("Escape");
+    await expect(host).toHaveAttribute("data-state", "idle");
+    expect(await gumCalls()).toBe(0);
+
+    // "Start call" has focus → Enter accepts → mic requested.
+    await host.click();
+    await expect(host).toHaveAttribute("data-state", "notice");
+    await page.keyboard.press("Enter");
+    await expect(host).toHaveAttribute("data-state", "mic_denied");
+    expect(await gumCalls()).toBe(1);
+    expect(tokenRequests).toHaveLength(0);
+  });
+});
+
 // TODO(embed-sdk-e2e): These tests were authored without a Playwright env to
 // validate them. Two known issues block them from passing in CI today:
 //   1. The "clicks button" test times out on vocadesk:start — root cause is
@@ -57,6 +96,9 @@ test.describe.skip("embed full flow", () => {
     // The shadow-rendered button isn't directly queryable from page.locator,
     // but a click on the host element bubbles into the shadow root.
     await host.click();
+    // Click through the pre-call notice ("Start call" has focus).
+    await expect(host).toHaveAttribute("data-state", "notice");
+    await page.keyboard.press("Enter");
 
     // Wait for vocadesk:start to fire (means we reached "active").
     await page.waitForFunction(
@@ -108,6 +150,7 @@ test.describe.skip("embed full flow", () => {
     });
 
     await page.locator("[data-vocadesk-embed]").click();
+    await page.keyboard.press("Enter"); // accept the pre-call notice
 
     await expect
       .poll(() => log.find((e) => e.name === "vocadesk:error"), { timeout: 5000 })

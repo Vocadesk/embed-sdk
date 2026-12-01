@@ -5,6 +5,7 @@
 
 export type State =
   | "idle"
+  | "notice"
   | "requesting_mic"
   | "mic_denied"
   | "connecting"
@@ -15,6 +16,8 @@ export type State =
 
 export type Event =
   | "click"
+  | "accept"
+  | "cancel"
   | "mic_granted"
   | "mic_failed"
   | "ws_open_and_started"
@@ -27,7 +30,9 @@ export type Event =
 type TransitionTable = Readonly<Record<State, Readonly<Partial<Record<Event, State>>>>>;
 
 const TRANSITIONS: TransitionTable = {
-  idle: { click: "requesting_mic" },
+  // Pre-call AI/recording notice: getUserMedia only runs after "accept".
+  idle: { click: "notice" },
+  notice: { accept: "requesting_mic", cancel: "idle" },
   requesting_mic: { mic_granted: "connecting", mic_failed: "mic_denied" },
   mic_denied: { retry: "requesting_mic" },
   connecting: { ws_open_and_started: "active", ws_failed: "error" },

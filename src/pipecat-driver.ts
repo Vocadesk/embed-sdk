@@ -5,8 +5,9 @@
  * participant streams audio over WebRTC — drastically more robust than
  * raw PCM-over-WebSocket against network jitter.
  *
- * livekit-client is loaded at runtime from a public CDN (jsdelivr) so the
- * embed bundle stays small. The browser caches it across page loads.
+ * livekit-client is loaded at runtime from a public CDN (jsdelivr, exact
+ * pinned version) so the embed bundle stays small. The browser caches it
+ * across page loads.
  */
 
 export interface PipecatDriverHandlers {
@@ -31,13 +32,15 @@ interface DispatchResponse {
 }
 
 /**
- * Where the SDK loads livekit-client from at runtime. Pinned to a major
- * version so jsdelivr serves a stable file but customers still pick up
- * patch fixes. The browser caches this aggressively — first call pays
- * ~250 KB download, every subsequent call is instant.
+ * Where the SDK loads livekit-client from at runtime. Pinned to an EXACT
+ * version: a floating range would let the CDN serve different code than we
+ * tested, and SRI can't be applied to a dynamic import(). Bundling it is not
+ * an option (~330 KB gzipped vs. the 25 kB budget). TODO: self-host this
+ * file on embed-cdn.callcat.ai to remove the third-party (jsdelivr) fetch.
+ * Bump deliberately, together with a test call.
  */
 const LIVEKIT_CDN_URL =
-  "https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.esm.mjs";
+  "https://cdn.jsdelivr.net/npm/livekit-client@2.26.0/dist/livekit-client.esm.mjs";
 
 interface LiveKitTrack {
   kind: string;

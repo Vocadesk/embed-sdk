@@ -25,6 +25,10 @@ test.describe("chat embed full flow", () => {
     await expect(host).toBeAttached();
     // Idle: host is the 56x56 launcher bubble — click its center.
     await host.click();
+    // AI/recording notice first. "Start chat" has keyboard focus, so Enter
+    // accepts it (we can't locate buttons inside the closed shadow root).
+    await expect(host).toHaveAttribute("data-state", "notice");
+    await page.keyboard.press("Enter");
     await expect(host).toHaveAttribute("data-state", "active", { timeout: 5000 });
     // :host's width/height transition (160ms) needs to settle before
     // boundingBox() reflects the final 320x420 panel size.
@@ -99,6 +103,38 @@ test.describe("chat embed full flow", () => {
     expect(recvChat).toContain("auth");
     expect(recvChat).toContain("message");
     expect(recvChat).toContain("stop");
+  });
+
+  test("shows the AI notice before connecting; Cancel requests no token", async ({ page }) => {
+    const tokenRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/v1/tokens")) tokenRequests.push(r.url());
+    });
+    await page.goto(PAGE_URL);
+    const host = page.locator("[data-vocadesk-chat]");
+    await host.click();
+    await expect(host).toHaveAttribute("data-state", "notice");
+    await page.keyboard.press("Escape");
+    await expect(host).toHaveAttribute("data-state", "idle");
+    expect(tokenRequests).toHaveLength(0);
+
+    await host.click();
+    await expect(host).toHaveAttribute("data-state", "notice");
+    await page.keyboard.press("Enter");
+    await expect(host).toHaveAttribute("data-state", "active", { timeout: 5000 });
+    expect(tokenRequests).toHaveLength(1);
+
+    // End + dismiss via the header ×, then reopen: the notice is one-time per
+    // page, so the launcher goes straight to a live session (no Enter needed).
+    await page.waitForTimeout(250); // let the :host size transition settle
+    const box = (await host.boundingBox())!;
+    await page.mouse.click(box.x + box.width - 20, box.y + 24);
+    await expect(host).toHaveAttribute("data-state", "ended");
+    await page.mouse.click(box.x + box.width - 20, box.y + 24);
+    await expect(host).toHaveAttribute("data-state", "idle");
+    await host.click();
+    await expect(host).toHaveAttribute("data-state", "active", { timeout: 5000 });
+    expect(tokenRequests).toHaveLength(2);
   });
 
   test("surfaces a fatal server error as an error state", async ({ page }) => {

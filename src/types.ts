@@ -9,6 +9,11 @@ export interface MountOptions {
   apiUrl?: string;
   /** Override the WSS URL (rare — token response normally wins). */
   wssUrl?: string;
+  /**
+   * Optional privacy-notice URL linked from the pre-call notice
+   * (`data-vocadesk-privacy-url`). Only http(s) URLs are used; omitted → no link.
+   */
+  privacyUrl?: string;
 }
 
 /**
@@ -24,6 +29,8 @@ export interface ChatMountOptions {
   label?: string;
   /** Override the token endpoint base URL (dev/staging only). */
   apiUrl?: string;
+  /** Optional privacy-notice URL linked from the pre-chat notice. Same rules as `MountOptions.privacyUrl`. */
+  privacyUrl?: string;
 }
 
 export interface EmbedHandle {

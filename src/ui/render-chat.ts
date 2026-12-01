@@ -8,6 +8,7 @@
 
 import stylesCss from "./styles-chat.css?inline";
 import type { ChatState } from "../chat-state.js";
+import { CHAT_NOTICE_TEXT, consentCss, createConsent } from "./consent.js";
 
 const LAUNCHER_ICON_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H8l-4.6 3.45A1 1 0 0 1 2 19.65V5a1 1 0 0 1 1-1z"/></svg>';
@@ -21,6 +22,8 @@ export interface ChatRenderHandlers {
   onClose(): void;
   /** Composer submit while active. */
   onSend(text: string): void;
+  /** "Start chat" on the AI/recording notice. (Its Cancel maps to onClose.) */
+  onAccept(): void;
 }
 
 export interface ChatRenderHandle {
@@ -44,11 +47,12 @@ export function mountChatShadow(
   host: HTMLElement,
   handlers: ChatRenderHandlers,
   defaultLabel: string,
+  privacyUrl?: string,
 ): ChatRenderHandle {
   const shadow = host.attachShadow({ mode: "closed" });
 
   const style = document.createElement("style");
-  style.textContent = stylesCss;
+  style.textContent = stylesCss + consentCss;
   shadow.appendChild(style);
 
   const launcher = document.createElement("button");
@@ -74,6 +78,19 @@ export function mountChatShadow(
   closeBtn.setAttribute("aria-label", "Close chat");
   header.append(title, closeBtn);
   panel.appendChild(header);
+
+  // AI/recording notice — shown before the first session on this page.
+  const noticeView = document.createElement("div");
+  noticeView.className = "status-panel";
+  const consent = createConsent({
+    text: CHAT_NOTICE_TEXT,
+    startLabel: "Start chat",
+    privacyUrl,
+    onAccept: () => handlers.onAccept(),
+    onCancel: () => handlers.onClose(),
+  });
+  noticeView.appendChild(consent.root);
+  panel.appendChild(noticeView);
 
   // Connecting-only view (shown before the session has produced any state
   // worth keeping — every new/restarted session starts here).
@@ -187,8 +204,10 @@ export function mountChatShadow(
       hideNotice();
     }
 
+    noticeView.hidden = state !== "notice";
     statusView.hidden = state !== "connecting";
-    chatView.style.display = state === "connecting" ? "none" : "contents";
+    chatView.style.display = state === "connecting" || state === "notice" ? "none" : "contents";
+    if (state === "notice") consent.focus();
 
     const interactive = state === "active";
     input.disabled = !interactive;

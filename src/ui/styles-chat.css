@@ -25,6 +25,7 @@
   --vocadesk-muted: rgba(255, 255, 255, 0.55);
 }
 
+:host([data-state="notice"]),
 :host([data-state="connecting"]),
 :host([data-state="active"]),
 :host([data-state="ended"]),

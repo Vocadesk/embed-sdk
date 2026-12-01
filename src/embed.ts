@@ -70,8 +70,11 @@ export class Embed implements EmbedHandle {
       {
         onActivate: () => void this.onActivate(),
         onHangup: () => this.onUserHangup(),
+        onAccept: () => void this.onNoticeAccepted(),
+        onCancel: () => this.onNoticeCancelled(),
       },
       defaultLabel.length > 0 ? defaultLabel : "Start call",
+      this.options.privacyUrl,
     );
 
     this.machine.on((next, prev) => this.onStateChanged(next, prev));
@@ -114,8 +117,9 @@ export class Embed implements EmbedHandle {
   private async onActivate(): Promise<void> {
     const state = this.machine.state;
     if (state === "idle") {
+      // → notice. The mic is NOT requested until the visitor accepts the
+      // AI/recording notice (onNoticeAccepted).
       this.machine.send("click");
-      await this.startCall();
     } else if (state === "mic_denied") {
       this.machine.send("retry");
       await this.startCall();
@@ -128,6 +132,16 @@ export class Embed implements EmbedHandle {
       this.cancelReset();
       this.machine.send("reset");
     }
+  }
+
+  private async onNoticeAccepted(): Promise<void> {
+    if (this.machine.state !== "notice") return;
+    this.machine.send("accept"); // → requesting_mic
+    await this.startCall();
+  }
+
+  private onNoticeCancelled(): void {
+    if (this.machine.state === "notice") this.machine.send("cancel"); // → idle
   }
 
   private onUserHangup(): void {
