@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { readFileSync } from "node:fs";
+import { readFileSync, copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -9,6 +9,20 @@ const pkg = JSON.parse(
 ) as { version: string };
 
 export default defineConfig({
+  plugins: [
+    {
+      // Pre-rename snippets load vocadesk.min.js: ship identical bytes under that name too.
+      name: "legacy-vocadesk-alias",
+      closeBundle() {
+        for (const ext of ["", ".map"]) {
+          copyFileSync(
+            resolve(__dirname, `dist/callcat.min.js${ext}`),
+            resolve(__dirname, `dist/vocadesk.min.js${ext}`),
+          );
+        }
+      },
+    },
+  ],
   // Inline assets (CSS, worklets) into the JS bundle so customers only
   // need to load a single <script>.
   build: {
@@ -32,13 +46,16 @@ export default defineConfig({
     lib: {
       entry: resolve(__dirname, "src/index.ts"),
       formats: ["iife"],
-      name: "Vocadesk",
-      fileName: () => "vocadesk.min.js",
+      name: "CallCat",
+      fileName: () => "callcat.min.js",
     },
     rollupOptions: {
       output: {
         // Single self-contained file — no chunk splitting.
         inlineDynamicImports: true,
+        // `var CallCat = <module exports>` clobbers the api object index.ts set on
+        // window, so re-point the legacy global at the final CallCat.
+        footer: "window.Vocadesk=window.CallCat;",
       },
     },
   },

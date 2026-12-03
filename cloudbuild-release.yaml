@@ -30,7 +30,7 @@ steps:
         [ -n "${_SDK_BUILD_WSS_URL}" ] && export VITE_WSS_URL="${_SDK_BUILD_WSS_URL}"
         npm run build
         node scripts/check-size.mjs
-        HASH=$$(openssl dgst -sha384 -binary dist/vocadesk.min.js | openssl base64 -A)
+        HASH=$$(openssl dgst -sha384 -binary dist/callcat.min.js | openssl base64 -A)
         echo "sha384-$$HASH" > dist/sri.txt
         echo "Computed SRI: sha384-$$HASH"
   - id: publish
@@ -50,7 +50,7 @@ steps:
         <!doctype html><meta charset=utf-8><title>callcat.ai embed-sdk</title>
         <h1>callcat.ai embed-sdk</h1>
         <p>Versioned, immutable JS bundles served from this domain.</p>
-        <p>Latest: <code>https://cdn.vocadesk.com/embed/v$${VERSION}/vocadesk.min.js</code></p>
+        <p>Latest: <code>https://embed-cdn.callcat.ai/embed/v$${VERSION}/callcat.min.js (also published as vocadesk.min.js for older snippets)</code></p>
         <p>Source: <a href="https://github.com/Vocadesk/embed-sdk">github.com/Vocadesk/embed-sdk</a></p>
         HTML
         scripts/ci/publish-gh-pages.sh "v$${VERSION}" "Publish v$${VERSION}" /workspace/index.html

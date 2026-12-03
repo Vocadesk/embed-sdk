@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Publish dist/vocadesk.min.js (+ .map) to the gh-pages branch under embed/<dir>/.
+# Publish dist/callcat.min.js (+ .map) to the gh-pages branch under embed/<dir>/, plus the same bytes
+# as vocadesk.min.js(.map): snippets written before the CallCat rename load that file name.
 # GitHub Pages serves that branch at cdn.vocadesk.com. Used by cloudbuild.yaml (staging) and
 # cloudbuild-release.yaml (versioned releases).
 #   usage: publish-gh-pages.sh <embed subdir, e.g. v0.staging or v1.2.3> <commit message> [index-html-file]
@@ -20,7 +21,9 @@ fi
 echo "cdn.vocadesk.com" > "$DIR/CNAME"
 TARGET="$DIR/embed/$SUBDIR"
 mkdir -p "$TARGET"
-cp dist/vocadesk.min.js     "$TARGET/vocadesk.min.js"
+cp dist/callcat.min.js     "$TARGET/callcat.min.js"
+cp dist/callcat.min.js.map "$TARGET/callcat.min.js.map"
+cp dist/vocadesk.min.js     "$TARGET/vocadesk.min.js"      # legacy alias (same bytes, made by the vite build)
 cp dist/vocadesk.min.js.map "$TARGET/vocadesk.min.js.map"
 [ -n "$INDEX" ] && cp "$INDEX" "$DIR/index.html"
 cd "$DIR"

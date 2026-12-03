@@ -6,7 +6,7 @@ This is the browser-side SDK for Vocadesk voice embeds. It's the only piece of V
 
 1. **Bundle stays ≤25 kB gzipped.** Checked by `scripts/check-size.mjs` (run via `npm run build:check-size`). If you're adding code that pushes this over, stop and reconsider — split a feature, remove dead code, or push the work server-side.
 2. **Shadow DOM mode is `closed`.** Customers cannot poke into the shadow root, and the customer's CSS cannot leak into ours. Do not change to `open` for "debugging" — open shadow roots are accessible from any script on the page.
-3. **No third-party network calls.** Only `cdn.vocadesk.com`/`embed-cdn.callcat.ai` (script load), `embed.vocadesk.com`/`embed.callcat.ai` (tokens), `voice.vocadesk.com`/`voice.callcat.ai` (WSS), and `challenges.cloudflare.com` when Turnstile is on. No analytics, no Sentry, no fonts, no CDN images. This is a security promise to our customers. The `vocadesk.com` domains are permanent aliases for already-deployed customer embeds (pinned to old bundle versions) — new embeds (v0.6.0+) default to the `callcat.ai` ones instead. Any customer-facing docs/CSP guidance must list whichever pair matches the SDK version they're actually using.
+3. **No third-party network calls.** Only `cdn.vocadesk.com`/`embed-cdn.callcat.ai` (script load), `embed.vocadesk.com`/`embed.callcat.ai` (tokens), `voice.vocadesk.com`/`voice.callcat.ai` (WSS), and `challenges.cloudflare.com` when Turnstile is on. No analytics, no Sentry, no fonts, no CDN images. This is a security promise to our customers. The `vocadesk.com` domains are permanent aliases for already-deployed customer embeds (pinned to old bundle versions) — SDK v0.8.0+ defaults to the `callcat.ai` hosts. **Rename compat (v0.8.0): never remove** the `Vocadesk` global, `data-vocadesk-*` attributes, `--vocadesk-*` CSS vars, `vocadesk:*` events or the `vocadesk.min.js` alias file — pasted snippets depend on them. Any customer-facing docs/CSP guidance must list whichever pair matches the SDK version they're actually using.
 4. **AudioWorklets are inlined.** They're authored as `.js` files in `src/audio/worklets/` and imported via `?raw` so the bundler ships them as string literals. Customers never host a second file.
 5. **Audio is PCM16 mono 24 kHz base64.** Same wire format as `/direct/test-call` in voice-runtime2. Any browser that gives us 48 kHz gets resampled inside the worklet.
 6. **`defer`-safe.** The IIFE must work whether loaded before, during, or after `DOMContentLoaded`. The entry point checks `document.readyState`.
@@ -26,7 +26,7 @@ Trade-off: AudioWorklets require `https://` and a separate JS file. We sidestep 
 
 ```
 src/
-  index.ts              entry — auto-bind + window.Vocadesk
+  index.ts              entry — auto-bind + window.CallCat (+ window.Vocadesk alias)
   embed.ts              one Embed instance per host element
   api.ts                POST /v1/tokens
   ws.ts                 WebSocket client + frame parser
@@ -55,8 +55,8 @@ tests/
     mock-server.mjs     mock embed-gateway + WSS
 
 examples/
-  plain.html            <button data-vocadesk-embed> snippet
-  spa-programmatic.html window.Vocadesk.mount(...)
+  plain.html            <button data-callcat-embed> snippet
+  spa-programmatic.html window.CallCat.mount(...)
 ```
 
 ## State machine

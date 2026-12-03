@@ -4,11 +4,11 @@ const PAGE_URL = "http://127.0.0.1:8799/examples/plain.html";
 
 // TODO(embed-sdk-e2e): These tests were authored without a Playwright env to
 // validate them. Two known issues block them from passing in CI today:
-//   1. The "clicks button" test times out on vocadesk:start — root cause is
+//   1. The "clicks button" test times out on callcat:start — root cause is
 //      most likely the AudioWorklet capture pipeline failing under
 //      --use-fake-device-for-media-stream; the SDK swallows the error so the
 //      state machine never advances to "active". Needs trace inspection.
-//   2. The "409 concurrent_call_active" test calls Vocadesk.mount() on an
+//   2. The "409 concurrent_call_active" test calls CallCat.mount() on an
 //      element that was already auto-bound on page load, which crashes with
 //      "Failed to execute 'attachShadow' on 'Element'" — the test itself is
 //      wrong; it needs a fresh DOM node or the auto-bind needs to be
@@ -28,21 +28,21 @@ test.describe.skip("embed full flow", () => {
     });
 
     await page.addInitScript(() => {
-      document.addEventListener("vocadesk:start", (e) =>
+      document.addEventListener("callcat:start", (e) =>
         (window as unknown as { __record: (n: string, d?: unknown) => void }).__record(
-          "vocadesk:start",
+          "callcat:start",
           (e as CustomEvent).detail,
         ),
       );
-      document.addEventListener("vocadesk:end", (e) =>
+      document.addEventListener("callcat:end", (e) =>
         (window as unknown as { __record: (n: string, d?: unknown) => void }).__record(
-          "vocadesk:end",
+          "callcat:end",
           (e as CustomEvent).detail,
         ),
       );
-      document.addEventListener("vocadesk:error", (e) =>
+      document.addEventListener("callcat:error", (e) =>
         (window as unknown as { __record: (n: string, d?: unknown) => void }).__record(
-          "vocadesk:error",
+          "callcat:error",
           (e as CustomEvent).detail,
         ),
       );
@@ -50,29 +50,29 @@ test.describe.skip("embed full flow", () => {
 
     await page.goto(PAGE_URL);
 
-    // The host button is the only [data-vocadesk-embed] element.
-    const host = page.locator("[data-vocadesk-embed]");
+    // The host button is the only [data-callcat-embed] element.
+    const host = page.locator("[data-callcat-embed]");
     await expect(host).toBeAttached();
 
     // The shadow-rendered button isn't directly queryable from page.locator,
     // but a click on the host element bubbles into the shadow root.
     await host.click();
 
-    // Wait for vocadesk:start to fire (means we reached "active").
+    // Wait for callcat:start to fire (means we reached "active").
     await page.waitForFunction(
       () =>
         (
           (window as unknown as { __record: { lastName?: string } }).__record
         ) !== undefined,
     );
-    await expect.poll(() => log.find((e) => e.name === "vocadesk:start")).toBeTruthy();
+    await expect.poll(() => log.find((e) => e.name === "callcat:start")).toBeTruthy();
 
     // Mock server sends end_call after ~600ms.
     await expect
-      .poll(() => log.find((e) => e.name === "vocadesk:end"), { timeout: 5000 })
+      .poll(() => log.find((e) => e.name === "callcat:end"), { timeout: 5000 })
       .toBeTruthy();
 
-    const endEv = log.find((e) => e.name === "vocadesk:end");
+    const endEv = log.find((e) => e.name === "callcat:end");
     expect(endEv).toBeTruthy();
     expect((endEv?.detail as { durationMs: number }).durationMs).toBeGreaterThan(0);
 
@@ -89,9 +89,9 @@ test.describe.skip("embed full flow", () => {
       log.push({ name, detail });
     });
     await page.addInitScript(() => {
-      document.addEventListener("vocadesk:error", (e) =>
+      document.addEventListener("callcat:error", (e) =>
         (window as unknown as { __record: (n: string, d?: unknown) => void }).__record(
-          "vocadesk:error",
+          "callcat:error",
           (e as CustomEvent).detail,
         ),
       );
@@ -100,19 +100,19 @@ test.describe.skip("embed full flow", () => {
     // Inject a button with the magic "busy" embedId.
     await page.goto(PAGE_URL);
     await page.evaluate(() => {
-      const orig = document.querySelector("[data-vocadesk-embed]");
-      if (orig) orig.setAttribute("data-vocadesk-embed", "emb_busy");
+      const orig = document.querySelector("[data-callcat-embed]");
+      if (orig) orig.setAttribute("data-callcat-embed", "emb_busy");
       // Force a re-bind via the public API.
-      const w = window as unknown as { Vocadesk?: { mount: (el: Element, o: object) => unknown } };
-      w.Vocadesk?.mount(orig as Element, { embedId: "emb_busy" });
+      const w = window as unknown as { CallCat?: { mount: (el: Element, o: object) => unknown } };
+      w.CallCat?.mount(orig as Element, { embedId: "emb_busy" });
     });
 
-    await page.locator("[data-vocadesk-embed]").click();
+    await page.locator("[data-callcat-embed]").click();
 
     await expect
-      .poll(() => log.find((e) => e.name === "vocadesk:error"), { timeout: 5000 })
+      .poll(() => log.find((e) => e.name === "callcat:error"), { timeout: 5000 })
       .toBeTruthy();
-    const err = log.find((e) => e.name === "vocadesk:error");
+    const err = log.find((e) => e.name === "callcat:error");
     expect((err?.detail as { code: string }).code).toBe("concurrent_call_active");
   });
 });

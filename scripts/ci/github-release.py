@@ -13,7 +13,7 @@ import urllib.request
 REPO = "Vocadesk/embed-sdk"
 version, sri = sys.argv[1], sys.argv[2]
 tag = f"v{version}"
-url = f"https://cdn.vocadesk.com/embed/v{version}/vocadesk.min.js"
+url = f"https://embed-cdn.callcat.ai/embed/v{version}/callcat.min.js"
 body = f"""## CDN URL
 
 ```
@@ -66,7 +66,7 @@ except urllib.error.HTTPError as e:
     print("created release", tag)
 
 existing = {a["name"]: a["id"] for a in rel.get("assets", [])}
-for name, ctype in (("vocadesk.min.js", "text/javascript"), ("vocadesk.min.js.map", "application/json")):
+for name, ctype in (("callcat.min.js", "text/javascript"), ("callcat.min.js.map", "application/json")):
     if name in existing:
         call("DELETE", f"/repos/{REPO}/releases/assets/{existing[name]}")
     with open(f"dist/{name}", "rb") as f:

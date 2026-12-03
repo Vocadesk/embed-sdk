@@ -21,7 +21,7 @@ test.describe("chat embed full flow", () => {
   });
 
   async function openHost(page: Page) {
-    const host = page.locator("[data-vocadesk-chat]");
+    const host = page.locator("[data-callcat-chat]");
     await expect(host).toBeAttached();
     // Idle: host is the 56x56 launcher bubble — click its center.
     await host.click();
@@ -39,19 +39,19 @@ test.describe("chat embed full flow", () => {
     });
     await page.addInitScript(() => {
       const w = window as unknown as { __record: (n: string, d?: unknown) => void };
-      document.addEventListener("vocadesk:chat-start", () => w.__record("vocadesk:chat-start"));
-      document.addEventListener("vocadesk:chat-end", (e) =>
-        w.__record("vocadesk:chat-end", (e as CustomEvent).detail),
+      document.addEventListener("callcat:chat-start", () => w.__record("callcat:chat-start"));
+      document.addEventListener("callcat:chat-end", (e) =>
+        w.__record("callcat:chat-end", (e as CustomEvent).detail),
       );
-      document.addEventListener("vocadesk:chat-error", (e) =>
-        w.__record("vocadesk:chat-error", (e as CustomEvent).detail),
+      document.addEventListener("callcat:chat-error", (e) =>
+        w.__record("callcat:chat-error", (e as CustomEvent).detail),
       );
     });
 
     await page.goto(PAGE_URL);
 
     const host = await openHost(page);
-    await expect.poll(() => log.find((e) => e.name === "vocadesk:chat-start")).toBeTruthy();
+    await expect.poll(() => log.find((e) => e.name === "callcat:chat-start")).toBeTruthy();
 
     // Layout from styles-chat.css: header ~46px tall, composer pinned to the
     // bottom ~52px tall. Click inside the composer input (left two-thirds of
@@ -87,10 +87,10 @@ test.describe("chat embed full flow", () => {
     const closeY = box.y + 24;
     await page.mouse.click(closeX, closeY);
 
-    await expect.poll(() => log.find((e) => e.name === "vocadesk:chat-end")).toBeTruthy();
+    await expect.poll(() => log.find((e) => e.name === "callcat:chat-end")).toBeTruthy();
     await expect(host).toHaveAttribute("data-state", "ended");
 
-    const endEv = log.find((e) => e.name === "vocadesk:chat-end");
+    const endEv = log.find((e) => e.name === "callcat:chat-end");
     expect((endEv?.detail as { durationMs: number }).durationMs).toBeGreaterThanOrEqual(0);
 
     const recvChat = (await (
@@ -108,8 +108,8 @@ test.describe("chat embed full flow", () => {
     });
     await page.addInitScript(() => {
       const w = window as unknown as { __record: (n: string, d?: unknown) => void };
-      document.addEventListener("vocadesk:chat-error", (e) =>
-        w.__record("vocadesk:chat-error", (e as CustomEvent).detail),
+      document.addEventListener("callcat:chat-error", (e) =>
+        w.__record("callcat:chat-error", (e as CustomEvent).detail),
       );
     });
 
@@ -123,9 +123,9 @@ test.describe("chat embed full flow", () => {
     await page.keyboard.type("__trigger_fatal_error__");
     await page.keyboard.press("Enter");
 
-    await expect.poll(() => log.find((e) => e.name === "vocadesk:chat-error")).toBeTruthy();
+    await expect.poll(() => log.find((e) => e.name === "callcat:chat-error")).toBeTruthy();
     await expect(host).toHaveAttribute("data-state", "error");
-    const err = log.find((e) => e.name === "vocadesk:chat-error");
+    const err = log.find((e) => e.name === "callcat:chat-error");
     expect((err?.detail as { code: string }).code).toBe("ws_failed");
   });
 });

@@ -186,7 +186,7 @@ export async function startPipecatCall(args: {
   try {
     await room.localParticipant.setMicrophoneEnabled(true);
   } catch (err) {
-    console.warn("[vocadesk] mic enable failed:", err);
+    console.warn("[callcat] mic enable failed:", err);
   }
 
   // 5. Unblock agent audio playback. Even though the call started from a user
@@ -197,7 +197,7 @@ export async function startPipecatCall(args: {
     try {
       await room.startAudio();
     } catch (err) {
-      console.warn("[vocadesk] startAudio failed:", err);
+      console.warn("[callcat] startAudio failed:", err);
     }
   }
   for (const el of audioElements) void el.play().catch(() => undefined);

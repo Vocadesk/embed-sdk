@@ -162,7 +162,7 @@ describe("releaseSlot", () => {
     // Flush the microtask queue so the .catch handler runs.
     await new Promise((r) => setTimeout(r, 0));
     expect(warnSpy).toHaveBeenCalledWith(
-      "[vocadesk] slot release error:",
+      "[callcat] slot release error:",
       expect.any(Error),
     );
     warnSpy.mockRestore();
@@ -174,7 +174,7 @@ describe("releaseSlot", () => {
     releaseSlot({ apiUrl: "https://x", embedId: "emb_test", browserId: "b" });
     await new Promise((r) => setTimeout(r, 0));
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("[vocadesk] slot release failed: HTTP 403"),
+      expect.stringContaining("[callcat] slot release failed: HTTP 403"),
     );
     warnSpy.mockRestore();
   });

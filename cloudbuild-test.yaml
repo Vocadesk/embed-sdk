@@ -31,7 +31,7 @@ steps:
         npm run build
         node scripts/check-size.mjs
   # Rebuild with the mock-server URLs baked in. The production bundle points at
-  # embed.vocadesk.com / voice.vocadesk.com, which the e2e environment can't reach; the test
+  # embed.callcat.ai / voice.callcat.ai, which the e2e environment can't reach; the test
   # mock server runs on 127.0.0.1.
   - id: e2e
     name: node:20
