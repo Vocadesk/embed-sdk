@@ -9,6 +9,15 @@
 # `github-pages-token`, Contents: read/write on Vocadesk/embed-sdk); the build service account
 # needs roles/secretmanager.secretAccessor on it. (GITHUB_TOKEN only exists inside Actions.)
 steps:
+  # Only vocommunicator talks to email/WhatsApp providers (vocagateway docs/designs/vocommunicator-all-comms, section 9).
+  - id: comms-guard
+    name: gcr.io/cloud-builders/git
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        git grep -nIE "(['\"](resend|node-mailjet|nodemailer|@sendgrid/[a-z-]+|postmark|mailgun(\.js)?)['\"])|api\.resend\.com|api\.mailjet\.com|['\"\`]whatsapp:|Content[S]id" -- ':!*.md' ':!docs/**' ':!**/*.spec.ts' ':!**/test*/**'; [ $$? -eq 1 ]
+
   - id: install
     name: node:20
     entrypoint: npm
