@@ -20,6 +20,10 @@ body = f"""## CDN URL
 {url}
 ```
 
+(embed-cdn.callcat.ai is a Cloudflare proxy in front of the GitHub Pages origin; the same files are
+also served from https://cdn.vocadesk.com/embed/v{version}/callcat.min.js, which stays permanently.
+The SRI hash below is valid for both hosts, and for the vocadesk.min.js alias file.)
+
 ## SRI hash
 
 ```
