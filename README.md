@@ -2,22 +2,26 @@
 
 A drop-in JavaScript snippet that turns any HTML element into a voice call button. Visitors click, talk to your AI agent, and hang up — no accounts, no extensions, no second tab.
 
+## Renamed from Vocadesk (v0.8.0)
+
+Snippets written before the rename keep working: `window.Vocadesk` is the same object as `window.CallCat`, `data-vocadesk-embed` / `data-vocadesk-chat` still mount, `--vocadesk-*` CSS variables apply when the matching `--callcat-*` one is not set, events fire as both `callcat:*` and `vocadesk:*`, and `vocadesk.min.js` is published next to `callcat.min.js` (identical bytes). The `vocadesk.com` hosts are permanent aliases.
+
 ## 30-second integration
 
 ```html
 <script
-  src="https://cdn.vocadesk.com/embed/v0.3.7/vocadesk.min.js"
-  integrity="sha384-saHP/HU2OeJkKxQtRHIHO/JmE4mtQFpZVPT/JBAH7dTe54kpQiWblFkGugSX/LRv"
+  src="https://embed-cdn.callcat.ai/embed/v0.8.0/callcat.min.js"
+  integrity="sha384-<hash printed by the release>"
   crossorigin="anonymous"
   defer
 ></script>
 
-<div data-vocadesk-embed="emb_abc123" style="width:220px;height:60px">
+<div data-callcat-embed="emb_abc123" style="width:220px;height:60px">
   Talk to us
 </div>
 ```
 
-That's it. Drop in the `<script>` tag, drop in a `<div>` (or any element) with `data-vocadesk-embed`, and the SDK auto-binds on `DOMContentLoaded`.
+That's it. Drop in the `<script>` tag, drop in a `<div>` (or any element) with `data-callcat-embed`, and the SDK auto-binds on `DOMContentLoaded`.
 
 ## What you get
 
@@ -32,21 +36,21 @@ That's it. Drop in the `<script>` tag, drop in a `<div>` (or any element) with `
 Theme via CSS custom properties on the host element:
 
 ```html
-<button data-vocadesk-embed="emb_abc123"
-        style="--vocadesk-bg:#16264f;
-               --vocadesk-accent:#7ee787;
-               --vocadesk-fg:#ffffff">
+<button data-callcat-embed="emb_abc123"
+        style="--callcat-bg:#16264f;
+               --callcat-accent:#7ee787;
+               --callcat-fg:#ffffff">
   Talk to us
 </button>
 ```
 
 | Variable             | Default     | Purpose                          |
 | -------------------- | ----------- | -------------------------------- |
-| `--vocadesk-bg`      | `#0b1d36`   | Button background                |
-| `--vocadesk-fg`      | `#ffffff`   | Text + icon colour               |
-| `--vocadesk-accent`  | `#4f8cff`   | Hover tint + meter bars          |
-| `--vocadesk-danger`  | `#ff5a5a`   | Error / active pulse             |
-| `--vocadesk-muted`   | rgba(...)   | Timer / muted text               |
+| `--callcat-bg`      | `#0b1d36`   | Button background                |
+| `--callcat-fg`      | `#ffffff`   | Text + icon colour               |
+| `--callcat-accent`  | `#4f8cff`   | Hover tint + meter bars          |
+| `--callcat-danger`  | `#ff5a5a`   | Error / active pulse             |
+| `--callcat-muted`   | rgba(...)   | Timer / muted text               |
 
 Width and height are inherited from the host element — set them on the `<button>` (or wrapping element).
 
@@ -57,7 +61,7 @@ The default label is whatever text content you put inside the host element ("Tal
 For SPAs where the button doesn't exist on initial HTML, use the JS API:
 
 ```js
-const handle = window.Vocadesk.mount("#my-button", {
+const handle = window.CallCat.mount("#my-button", {
   embedId: "emb_abc123",
   label: "Speak to support",   // optional — overrides the host element's text content
 });
@@ -74,17 +78,17 @@ The SDK fires these `CustomEvent`s on the host element. They bubble, so you can 
 
 | Event              | `detail`                       |
 | ------------------ | ------------------------------ |
-| `vocadesk:start`   | `{}`                           |
-| `vocadesk:end`     | `{ durationMs: number }`       |
-| `vocadesk:error`   | `{ code: string, message: string }` |
+| `callcat:start`   | `{}`                           |
+| `callcat:end`     | `{ durationMs: number }`       |
+| `callcat:error`   | `{ code: string, message: string }` |
 
 ```js
-document.addEventListener("vocadesk:start", () => console.log("call started"));
-document.addEventListener("vocadesk:end",   (e) => console.log("ended after", e.detail.durationMs, "ms"));
-document.addEventListener("vocadesk:error", (e) => console.warn(e.detail.code, e.detail.message));
+document.addEventListener("callcat:start", () => console.log("call started"));
+document.addEventListener("callcat:end",   (e) => console.log("ended after", e.detail.durationMs, "ms"));
+document.addEventListener("callcat:error", (e) => console.warn(e.detail.code, e.detail.message));
 ```
 
-`vocadesk:error` codes: `mic_denied`, `mic_unavailable`, `token_failed`, `ws_failed`, `concurrent_call_active`, `network`, `unknown`.
+`callcat:error` codes: `mic_denied`, `mic_unavailable`, `token_failed`, `ws_failed`, `concurrent_call_active`, `network`, `unknown`.
 
 ## Browser support
 
@@ -101,9 +105,9 @@ Older browsers see a non-functioning button (no microphone API). No polyfills ar
 
 The SDK only ever talks to:
 
-- `cdn.vocadesk.com` — the script itself (you load it from here).
-- `embed.vocadesk.com` — `POST /v1/tokens` to mint a short-lived JWT.
-- `voice.vocadesk.com` — the WebSocket carrying audio + transcripts.
+- `embed-cdn.callcat.ai` — the script itself (you load it from here).
+- `embed.callcat.ai` — `POST /v1/tokens` to mint a short-lived JWT.
+- `voice.callcat.ai` — the WebSocket carrying audio + transcripts.
 - `challenges.cloudflare.com` — only if your embed has `requiresCaptcha=true`.
 
 No analytics, no Sentry, no third-party fonts, no images from CDNs.

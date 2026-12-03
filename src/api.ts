@@ -33,11 +33,11 @@ export function releaseSlot(args: {
     })
       .then((res) => {
         if (!res.ok) {
-          console.warn(`[vocadesk] slot release failed: HTTP ${res.status} — embedId=${args.embedId}`);
+          console.warn(`[callcat] slot release failed: HTTP ${res.status} — embedId=${args.embedId}`);
         }
       })
       .catch((err: unknown) => {
-        console.warn("[vocadesk] slot release error:", err);
+        console.warn("[callcat] slot release error:", err);
       });
   } catch {
     try {

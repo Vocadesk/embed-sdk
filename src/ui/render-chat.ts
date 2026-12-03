@@ -2,8 +2,8 @@
 // render.ts's voice button — a launcher bubble that expands into a panel
 // containing a scrollable message list, a composer, and a connecting/typing
 // indicator. Same `data-state` convention and the same
-// --vocadesk-bg/--vocadesk-fg/--vocadesk-accent/--vocadesk-danger/
-// --vocadesk-muted custom properties as the voice widget, so operator
+// --callcat-bg/--callcat-fg/--callcat-accent/--callcat-danger/
+// --callcat-muted (legacy --vocadesk-* still honoured) custom properties as the voice widget, so operator
 // theming carries over with zero extra config.
 
 import stylesCss from "./styles-chat.css?inline";

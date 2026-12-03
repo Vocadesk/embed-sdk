@@ -25,17 +25,17 @@
   <div class="demo">
     <button id="my-call-btn"
             style="width:220px;height:60px;
-                   --vocadesk-bg:#16264f;
-                   --vocadesk-accent:#7ee787">
+                   --callcat-bg:#16264f;
+                   --callcat-accent:#7ee787">
       Speak to support
     </button>
     <button id="destroy-btn" style="margin-left:1rem;height:32px">destroy()</button>
   </div>
 
-  <script src="/dist/vocadesk.min.js" defer></script>
+  <script src="/dist/callcat.min.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const handle = window.Vocadesk.mount("#my-call-btn", {
+      const handle = window.CallCat.mount("#my-call-btn", {
         embedId: "emb_demo",
         label: "Speak to support",
       });

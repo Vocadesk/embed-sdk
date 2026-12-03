@@ -1,7 +1,7 @@
 {
   "name": "@vocadesk/embed-sdk",
-  "version": "0.7.0",
-  "description": "Vocadesk browser embed — turn any HTML element into a voice call interface.",
+  "version": "0.8.0",
+  "description": "CallCat browser embed — turn any HTML element into a voice call interface.",
   "private": true,
   "type": "module",
   "scripts": {

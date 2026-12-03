@@ -1,6 +1,6 @@
 // Default endpoint URLs. Per-mount overrides take precedence.
 //
-// In production these are the public Vocadesk endpoints. Build-time VITE_*
+// In production these are the public CallCat endpoints. Build-time VITE_*
 // env vars override them (e.g. the staging build bakes the staging URLs).
 //
 // IMPORTANT: Vite only statically inlines `import.meta.env.VITE_*` when it
@@ -22,6 +22,6 @@ declare global {
 // CNAMEs live at GoDaddy. Stable across deploys — changing them requires
 // customer snippets to update, so don't.
 export const DEFAULT_API_URL =
-  import.meta.env.VITE_API_URL ?? "https://embed.vocadesk.com";
+  import.meta.env.VITE_API_URL ?? "https://embed.callcat.ai";
 export const DEFAULT_WSS_URL =
-  import.meta.env.VITE_WSS_URL ?? "wss://voice.vocadesk.com/embed/v1/call";
+  import.meta.env.VITE_WSS_URL ?? "wss://voice.callcat.ai/embed/v1/call";

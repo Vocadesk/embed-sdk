@@ -13,12 +13,16 @@ import urllib.request
 REPO = "Vocadesk/embed-sdk"
 version, sri = sys.argv[1], sys.argv[2]
 tag = f"v{version}"
-url = f"https://cdn.vocadesk.com/embed/v{version}/vocadesk.min.js"
+url = f"https://embed-cdn.callcat.ai/embed/v{version}/callcat.min.js"
 body = f"""## CDN URL
 
 ```
 {url}
 ```
+
+(embed-cdn.callcat.ai is a Cloudflare proxy in front of the GitHub Pages origin; the same files are
+also served from https://cdn.vocadesk.com/embed/v{version}/callcat.min.js, which stays permanently.
+The SRI hash below is valid for both hosts, and for the vocadesk.min.js alias file.)
 
 ## SRI hash
 
@@ -66,7 +70,7 @@ except urllib.error.HTTPError as e:
     print("created release", tag)
 
 existing = {a["name"]: a["id"] for a in rel.get("assets", [])}
-for name, ctype in (("vocadesk.min.js", "text/javascript"), ("vocadesk.min.js.map", "application/json")):
+for name, ctype in (("callcat.min.js", "text/javascript"), ("callcat.min.js.map", "application/json")):
     if name in existing:
         call("DELETE", f"/repos/{REPO}/releases/assets/{existing[name]}")
     with open(f"dist/{name}", "rb") as f:

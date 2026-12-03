@@ -13,6 +13,7 @@ import { ChatStateMachine, type ChatState } from "./chat-state.js";
 import { mountChatShadow, type ChatRenderHandle } from "./ui/render-chat.js";
 import { connectChat, type ChatDriver, type ChatDriverHandlers } from "./chat-driver.js";
 import type { ChatMountOptions, EmbedHandle, ErrorCode } from "./types.js";
+import { dispatchBoth } from "./events.js";
 
 type StartEvent = CustomEvent<Record<string, never>>;
 type EndEvent = CustomEvent<{ durationMs: number }>;
@@ -21,8 +22,11 @@ type ErrorEvent_ = CustomEvent<ErrorDetail>;
 
 declare global {
   interface HTMLElementEventMap {
+    "callcat:chat-start": StartEvent;
     "vocadesk:chat-start": StartEvent;
+    "callcat:chat-end": EndEvent;
     "vocadesk:chat-end": EndEvent;
+    "callcat:chat-error": ErrorEvent_;
     "vocadesk:chat-error": ErrorEvent_;
   }
 }
@@ -261,20 +265,16 @@ export class ChatEmbed implements EmbedHandle {
   // --- events fired on the host element ------------------------------
 
   private fireStart(): void {
-    this.host.dispatchEvent(new CustomEvent("vocadesk:chat-start", { bubbles: true }));
+    dispatchBoth(this.host, "chat-start", { bubbles: true });
   }
 
   private fireEnd(): void {
     const durationMs = this.sessionStartedAt !== null ? Date.now() - this.sessionStartedAt : 0;
     this.sessionStartedAt = null;
-    this.host.dispatchEvent(
-      new CustomEvent("vocadesk:chat-end", { bubbles: true, detail: { durationMs } }),
-    );
+    dispatchBoth(this.host, "chat-end", { bubbles: true, detail: { durationMs } });
   }
 
   private fireError(code: ErrorCode, message: string): void {
-    this.host.dispatchEvent(
-      new CustomEvent("vocadesk:chat-error", { bubbles: true, detail: { code, message } }),
-    );
+    dispatchBoth(this.host, "chat-error", { bubbles: true, detail: { code, message } });
   }
 }

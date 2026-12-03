@@ -1,7 +1,7 @@
 // Shared types used across modules.
 
 export interface MountOptions {
-  /** Embed ID (the value of [data-vocadesk-embed]). */
+  /** Embed ID (the value of [data-callcat-embed], or legacy [data-vocadesk-embed]). */
   embedId: string;
   /** Override the customer-facing label for the idle state. */
   label?: string;
@@ -12,13 +12,13 @@ export interface MountOptions {
 }
 
 /**
- * Options for `Vocadesk.mountChat` / `[data-vocadesk-chat]` text-chat embeds.
+ * Options for `CallCat.mountChat` / `[data-callcat-chat]` text-chat embeds.
  * Mirrors `MountOptions` minus the voice-only `wssUrl` override — chat
  * always gets its WebSocket endpoint from the token response's
  * `dispatchUrl` (a `wss://` URL for chat embeds).
  */
 export interface ChatMountOptions {
-  /** Embed ID (the value of [data-vocadesk-chat]). */
+  /** Embed ID (the value of [data-callcat-chat], or legacy [data-vocadesk-chat]). */
   embedId: string;
   /** Override the customer-facing label on the launcher bubble. */
   label?: string;

@@ -17,7 +17,7 @@
 //
 // The HTTP server also serves static files from the embed-sdk root so the
 // Playwright tests can navigate to /examples/plain.html (or /examples/chat.html)
-// and have the built vocadesk.min.js served from /dist/vocadesk.min.js.
+// and have the built callcat.min.js served from /dist/callcat.min.js.
 
 import http from "node:http";
 import { WebSocketServer } from "ws";

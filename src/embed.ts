@@ -8,6 +8,7 @@ import { StateMachine, type State } from "./state.js";
 import { releaseSlot, requestToken, TokenError } from "./api.js";
 import { mountShadow, type RenderHandle } from "./ui/render.js";
 import type { EmbedHandle, ErrorCode, MountOptions } from "./types.js";
+import { dispatchBoth } from "./events.js";
 
 type StartEvent = CustomEvent<Record<string, never>>;
 type EndEvent = CustomEvent<{ durationMs: number }>;
@@ -16,8 +17,11 @@ type ErrorEvent_ = CustomEvent<ErrorDetail>;
 
 declare global {
   interface HTMLElementEventMap {
+    "callcat:start": StartEvent;
     "vocadesk:start": StartEvent;
+    "callcat:end": EndEvent;
     "vocadesk:end": EndEvent;
+    "callcat:error": ErrorEvent_;
     "vocadesk:error": ErrorEvent_;
   }
 }
@@ -303,21 +307,17 @@ export class Embed implements EmbedHandle {
   // --- events fired on the host element ------------------------------
 
   private fireStart(): void {
-    this.host.dispatchEvent(new CustomEvent("vocadesk:start", { bubbles: true }));
+    dispatchBoth(this.host, "start", { bubbles: true });
   }
 
   private fireEnd(): void {
     const durationMs = this.callStartedAt !== null ? Date.now() - this.callStartedAt : 0;
     this.callStartedAt = null;
-    this.host.dispatchEvent(
-      new CustomEvent("vocadesk:end", { bubbles: true, detail: { durationMs } }),
-    );
+    dispatchBoth(this.host, "end", { bubbles: true, detail: { durationMs } });
   }
 
   private fireError(code: ErrorCode, message: string): void {
-    this.host.dispatchEvent(
-      new CustomEvent("vocadesk:error", { bubbles: true, detail: { code, message } }),
-    );
+    dispatchBoth(this.host, "error", { bubbles: true, detail: { code, message } });
   }
 }
 

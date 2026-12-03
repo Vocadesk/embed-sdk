@@ -1,7 +1,7 @@
 # Staging SDK (replaces .github/workflows/staging.yml, 27 Oct 2026). Trigger: push to staging,
 # project vocadesk-staging. Builds the SDK with the STAGING backend URLs baked in and publishes it
 # to the gh-pages branch under embed/v0.staging/ -- served at
-#   https://cdn.vocadesk.com/embed/v0.staging/vocadesk.min.js
+#   https://cdn.vocadesk.com/embed/v0.staging/callcat.min.js  (+ vocadesk.min.js, same bytes, legacy alias)
 # (mutable path; staging doesn't pin versions/SRI). Versioned prod releases
 # (cloudbuild-release.yaml, embed/v{VERSION}/) are untouched.
 #
