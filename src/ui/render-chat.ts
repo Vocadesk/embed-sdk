@@ -8,6 +8,7 @@
 
 import stylesCss from "./styles-chat.css?inline";
 import type { ChatState } from "../chat-state.js";
+import { dirFor, stringsFor, type Lang } from "../i18n.js";
 
 const LAUNCHER_ICON_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H8l-4.6 3.45A1 1 0 0 1 2 19.65V5a1 1 0 0 1 1-1z"/></svg>';
@@ -25,6 +26,8 @@ export interface ChatRenderHandlers {
 
 export interface ChatRenderHandle {
   setState(state: ChatState, opts?: { errorMessage?: string }): void;
+  /** Switch the widget language (strings + text direction). */
+  setLang(lang: Lang): void;
   /** Render a visitor message bubble (already sent). */
   appendUserMessage(text: string): void;
   /** turn_start — open a new (initially empty) assistant bubble + typing dots. */
@@ -43,8 +46,11 @@ export interface ChatRenderHandle {
 export function mountChatShadow(
   host: HTMLElement,
   handlers: ChatRenderHandlers,
-  defaultLabel: string,
+  /** The integrator's launcher label ("" = use the translated default). */
+  customLabel: string,
+  initialLang: Lang,
 ): ChatRenderHandle {
+  let S = stringsFor(initialLang);
   const shadow = host.attachShadow({ mode: "closed" });
 
   const style = document.createElement("style");
@@ -54,7 +60,6 @@ export function mountChatShadow(
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.setAttribute("aria-label", defaultLabel || "Open chat");
   launcher.innerHTML = LAUNCHER_ICON_SVG;
   shadow.appendChild(launcher);
 
@@ -66,12 +71,10 @@ export function mountChatShadow(
   const header = document.createElement("div");
   header.className = "header";
   const title = document.createElement("span");
-  title.textContent = defaultLabel || "Chat";
   const closeBtn = document.createElement("span");
   closeBtn.className = "close";
   closeBtn.textContent = "×";
   closeBtn.setAttribute("role", "button");
-  closeBtn.setAttribute("aria-label", "Close chat");
   header.append(title, closeBtn);
   panel.appendChild(header);
 
@@ -82,7 +85,6 @@ export function mountChatShadow(
   const spinner = document.createElement("span");
   spinner.className = "spinner";
   const statusLabel = document.createElement("span");
-  statusLabel.textContent = "Connecting…";
   statusView.append(spinner, statusLabel);
   panel.appendChild(statusView);
 
@@ -107,12 +109,10 @@ export function mountChatShadow(
   const input = document.createElement("input");
   input.className = "input";
   input.type = "text";
-  input.placeholder = "Type a message…";
   input.autocomplete = "off";
   const sendBtn = document.createElement("button");
   sendBtn.className = "send";
   sendBtn.type = "submit";
-  sendBtn.setAttribute("aria-label", "Send");
   sendBtn.innerHTML = SEND_ICON_SVG;
   composer.append(input, sendBtn);
   chatView.appendChild(composer);
@@ -170,6 +170,18 @@ export function mountChatShadow(
   };
   composer.addEventListener("submit", onComposerSubmit);
 
+  function applyLang(lang: Lang): void {
+    S = stringsFor(lang);
+    launcher.dir = dirFor(lang);
+    panel.dir = dirFor(lang);
+    launcher.setAttribute("aria-label", customLabel || S.chatWithUs);
+    title.textContent = customLabel || S.chatWithUs;
+    closeBtn.setAttribute("aria-label", S.closeChat);
+    statusLabel.textContent = S.connecting;
+    input.placeholder = S.typeMessage;
+    sendBtn.setAttribute("aria-label", S.send);
+  }
+
   function paint(state: ChatState, errorMessage?: string): void {
     // Reflected onto the host element (not just internal nodes) so :host()
     // rules can resize the actual host box from a launcher bubble to the
@@ -200,11 +212,11 @@ export function mountChatShadow(
       banner.className = state === "error" ? "notice" : "typing";
       banner.style.alignSelf = "center";
       banner.textContent =
-        state === "error" ? errorMessage || "Something went wrong" : "Chat ended";
+        state === "error" ? errorMessage || S.chatError : S.chatEnded;
       const restart = document.createElement("button");
       restart.className = "restart";
       restart.type = "button";
-      restart.textContent = state === "error" ? "Retry" : "Start new chat";
+      restart.textContent = state === "error" ? S.retry : S.startNewChat;
       restart.addEventListener("click", () => handlers.onActivate());
       const wrap = document.createElement("div");
       wrap.style.display = "flex";
@@ -218,9 +230,13 @@ export function mountChatShadow(
     }
   }
 
+  applyLang(initialLang);
   paint("idle");
 
   return {
+    setLang(lang: Lang): void {
+      applyLang(lang);
+    },
     setState(state: ChatState, opts?: { errorMessage?: string }): void {
       paint(state, opts?.errorMessage);
     },

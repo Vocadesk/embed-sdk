@@ -41,6 +41,11 @@ export interface TokenResponse {
   token: string;
   dispatchUrl: string;
   expiresAt: string;
+  /**
+   * The agent's language tag (e.g. "fr-FR"), when the gateway sends one.
+   * Optional: older gateways omit it and the widget falls back to the browser language.
+   */
+  language?: string;
 }
 
 export type ErrorCode =

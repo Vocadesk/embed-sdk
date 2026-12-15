@@ -9,6 +9,7 @@ import { releaseSlot, requestToken, TokenError } from "./api.js";
 import { mountShadow, type RenderHandle } from "./ui/render.js";
 import type { EmbedHandle, ErrorCode, MountOptions } from "./types.js";
 import { dispatchBoth } from "./events.js";
+import { pickLang } from "./i18n.js";
 
 type StartEvent = CustomEvent<Record<string, never>>;
 type EndEvent = CustomEvent<{ durationMs: number }>;
@@ -75,7 +76,8 @@ export class Embed implements EmbedHandle {
         onActivate: () => void this.onActivate(),
         onHangup: () => this.onUserHangup(),
       },
-      defaultLabel.length > 0 ? defaultLabel : "Start call",
+      defaultLabel,
+      pickLang(),
     );
 
     this.machine.on((next, prev) => this.onStateChanged(next, prev));
@@ -95,7 +97,10 @@ export class Embed implements EmbedHandle {
   // --- state-driven side effects -------------------------------------
 
   private onStateChanged(next: State, _prev: State): void {
-    this.ui.setState(next, { errorMessage: this.lastError?.message });
+    this.ui.setState(next, {
+      errorMessage: this.lastError?.message,
+      errorCode: this.lastError?.code,
+    });
     if (next !== "error") this.lastError = null;
 
     if (next === "active") {
@@ -187,6 +192,8 @@ export class Embed implements EmbedHandle {
       return;
     }
     this.slotHeld = true;
+    // The agent's language (when the gateway sends it) picks the widget language.
+    this.ui.setLang(pickLang(tokenRes.language));
 
     // pipecat / LiveKit. Browser POSTs the JWT to dispatchUrl,
     // gets back LiveKit room credentials, and joins the room via
@@ -247,10 +254,10 @@ export class Embed implements EmbedHandle {
       // ended → schedule reset → error replaces it
       this.cancelReset();
       this.machine._force("error");
-      this.ui.setState("error", { errorMessage: message });
+      this.ui.setState("error", { errorMessage: message, errorCode: code });
     } else {
       this.machine._force("error");
-      this.ui.setState("error", { errorMessage: message });
+      this.ui.setState("error", { errorMessage: message, errorCode: code });
     }
     this.teardownCall("error");
     this.fireError(code, message);
