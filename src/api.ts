@@ -115,5 +115,6 @@ export async function requestToken(args: RequestTokenArgs): Promise<TokenRespons
     token: body.token,
     dispatchUrl: body.dispatchUrl,
     expiresAt: typeof body.expiresAt === "string" ? body.expiresAt : "",
+    ...(typeof body.language === "string" && body.language ? { language: body.language } : {}),
   };
 }

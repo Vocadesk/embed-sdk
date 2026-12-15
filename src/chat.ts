@@ -14,6 +14,7 @@ import { mountChatShadow, type ChatRenderHandle } from "./ui/render-chat.js";
 import { connectChat, type ChatDriver, type ChatDriverHandlers } from "./chat-driver.js";
 import type { ChatMountOptions, EmbedHandle, ErrorCode } from "./types.js";
 import { dispatchBoth } from "./events.js";
+import { pickLang } from "./i18n.js";
 
 type StartEvent = CustomEvent<Record<string, never>>;
 type EndEvent = CustomEvent<{ durationMs: number }>;
@@ -71,7 +72,8 @@ export class ChatEmbed implements EmbedHandle {
         onClose: () => this.onUserClose(),
         onSend: (text) => this.onUserSend(text),
       },
-      defaultLabel.length > 0 ? defaultLabel : "Chat with us",
+      defaultLabel,
+      pickLang(),
     );
 
     this.machine.on((next, prev) => this.onStateChanged(next, prev));
@@ -154,6 +156,8 @@ export class ChatEmbed implements EmbedHandle {
       return;
     }
     this.slotHeld = true;
+    // The agent's language (when the gateway sends it) picks the widget language.
+    this.ui.setLang(pickLang(tokenRes.language));
 
     // The visitor may have cancelled (or the embed may have been destroyed)
     // while the token request was in flight — don't open a socket for a
