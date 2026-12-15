@@ -17,8 +17,11 @@ else
   git -C "$DIR" init -q -b gh-pages
   git -C "$DIR" remote add origin "$REPO_URL"
 fi
-# Custom domain pin (Pages custom domain is cdn.vocadesk.com).
-echo "cdn.vocadesk.com" > "$DIR/CNAME"
+# Dec 15, 2026: Removed `echo "cdn.vocadesk.com" > "$DIR/CNAME"` because
+# cdn.vocadesk.com DNS was removed from GoDaddy, and a dead CNAME on gh-pages
+# makes GitHub Pages 301-redirect vocadesk.github.io/embed-sdk to the dead
+# domain, breaking the embed-cdn.callcat.ai Cloudflare Worker proxy.
+rm -f "$DIR/CNAME"
 TARGET="$DIR/embed/$SUBDIR"
 mkdir -p "$TARGET"
 cp dist/callcat.min.js     "$TARGET/callcat.min.js"
