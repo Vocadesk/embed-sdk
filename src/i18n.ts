@@ -169,17 +169,13 @@ export function resolveLang(tag: string | null | undefined): Lang | null {
 
 /**
  * Widget language: the agent's language when the token response carries one
- * (and it is supported), else the browser's, else English.
+ * (and it is supported), else English. Never the visitor's browser language.
  */
 export function pickLang(agentLanguage?: string | null): Lang {
   const fromAgent = resolveLang(agentLanguage);
   if (fromAgent) return fromAgent;
-  if (typeof navigator !== "undefined") {
-    for (const tag of navigator.languages ?? [navigator.language]) {
-      const l = resolveLang(tag);
-      if (l) return l;
-    }
-  }
+  // Deliberately NOT the browser language: embeds created before the language
+  // column existed carry none, and an English agent must not render French.
   return "en";
 }
 

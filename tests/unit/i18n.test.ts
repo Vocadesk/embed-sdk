@@ -60,12 +60,11 @@ describe("resolveLang / pickLang", () => {
     expect(pickLang("es-MX")).toBe("es");
   });
 
-  it("falls back to the browser language, then English", () => {
-    vi.stubGlobal("navigator", { languages: ["de-DE", "it-IT"], language: "de-DE" });
-    expect(pickLang()).toBe("it");
-    expect(pickLang("de-DE")).toBe("it");
-    vi.stubGlobal("navigator", { languages: ["de-DE"], language: "de-DE" });
+  it("falls back to English, ignoring the browser language", () => {
+    vi.stubGlobal("navigator", { languages: ["fr-FR", "it-IT"], language: "fr-FR" });
     expect(pickLang()).toBe("en");
+    expect(pickLang(null)).toBe("en");
+    expect(pickLang("de-DE")).toBe("en");
   });
 });
 
