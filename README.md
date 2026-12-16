@@ -10,7 +10,7 @@ Snippets written before the rename keep working: `window.Vocadesk` is the same o
 
 ```html
 <script
-  src="https://embed-cdn.callcat.ai/embed/v0.8.0/callcat.min.js"
+  src="https://embed-cdn.callcat.ai/embed/v0.9.0/callcat.min.js"
   integrity="sha384-<hash printed by the release>"
   crossorigin="anonymous"
   defer
