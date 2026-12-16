@@ -304,3 +304,12 @@
   height: 15px;
   fill: currentColor;
 }
+
+/* CJK system fonts for clients whose default sans-serif lacks them; the lang
+   attribute (set by the widget) selects the Simplified or Traditional face. */
+[lang="zh-Hans"] {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+}
+[lang="zh-Hant"] {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+}

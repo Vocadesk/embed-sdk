@@ -1,11 +1,15 @@
-// Widget strings for the six supported languages. No i18n library — a plain
+// Widget strings for the nine supported languages. No i18n library — a plain
 // table keeps the bundle small. Wording is neutral and formal (vous / usted /
-// Lei / senhor-senhora); agents' language tags (en-GB, fr-FR, es-MX, pt-BR, he-IL …)
-// map by their primary subtag.
+// Lei / senhor-senhora / 您 / Вы); agents' language tags (en-GB, fr-FR, es-MX,
+// pt-BR, he-IL, ru-RU …) map by their primary subtag. Chinese is keyed by script,
+// not by prefix: zh-CN -> zh-Hans, zh-TW -> zh-Hant (never Simplified).
+//
+// UNREVIEWED: the fr/es/it/pt/zh-Hans/zh-Hant/ru wording is agent-written and has
+// not been checked by a native speaker yet.
 
 import type { ErrorCode } from "./types.js";
 
-export type Lang = "en" | "he" | "fr" | "es" | "it" | "pt";
+export type Lang = "en" | "he" | "fr" | "es" | "it" | "pt" | "zh-Hans" | "zh-Hant" | "ru";
 
 export interface Strings {
   // voice
@@ -159,12 +163,85 @@ const TABLE: Record<Lang, Strings> = {
     busy: "Já existe outra chamada em curso",
     noMic: "Microfone não encontrado",
   },
+  "zh-Hans": {
+    startCall: "开始通话",
+    startAria: "开始语音通话",
+    allowMic: "请允许使用麦克风…",
+    micBlocked: "麦克风已被阻止 — 重试",
+    connecting: "正在连接…",
+    ending: "正在结束…",
+    ended: "通话已结束",
+    generic: "出了点问题 — 重试",
+    endCall: "结束通话",
+    chatWithUs: "在线咨询",
+    closeChat: "关闭聊天",
+    typeMessage: "请输入消息…",
+    send: "发送",
+    chatEnded: "聊天已结束",
+    chatError: "出了点问题",
+    retry: "重试",
+    startNewChat: "开始新的聊天",
+    busy: "已有另一通通话正在进行",
+    noMic: "未找到麦克风",
+  },
+  "zh-Hant": {
+    startCall: "開始通話",
+    startAria: "開始語音通話",
+    allowMic: "請允許使用麥克風…",
+    micBlocked: "麥克風已被封鎖 — 重試",
+    connecting: "連線中…",
+    ending: "結束中…",
+    ended: "通話已結束",
+    generic: "發生錯誤 — 重試",
+    endCall: "結束通話",
+    chatWithUs: "線上諮詢",
+    closeChat: "關閉聊天",
+    typeMessage: "請輸入訊息…",
+    send: "傳送",
+    chatEnded: "聊天已結束",
+    chatError: "發生錯誤",
+    retry: "重試",
+    startNewChat: "開始新的聊天",
+    busy: "已有另一通通話正在進行",
+    noMic: "找不到麥克風",
+  },
+  ru: {
+    startCall: "Начать звонок",
+    startAria: "Начать голосовой звонок",
+    allowMic: "Разрешите доступ к микрофону…",
+    micBlocked: "Микрофон заблокирован — Повторить",
+    connecting: "Соединение…",
+    ending: "Завершение…",
+    ended: "Звонок завершён",
+    generic: "Что-то пошло не так — Повторить",
+    endCall: "Завершить звонок",
+    chatWithUs: "Напишите нам",
+    closeChat: "Закрыть чат",
+    typeMessage: "Введите сообщение…",
+    send: "Отправить",
+    chatEnded: "Чат завершён",
+    chatError: "Что-то пошло не так",
+    retry: "Повторить",
+    startNewChat: "Начать новый чат",
+    busy: "Другой звонок уже идёт",
+    noMic: "Микрофон не найден",
+  },
 };
 
-/** "fr-FR" / "pt_BR" / "HE" → "fr" / "pt" / "he"; null when unsupported or empty. */
+/**
+ * "fr-FR" / "pt_BR" / "HE" -> "fr" / "pt" / "he"; null when unsupported or empty.
+ * Chinese maps by script: zh-CN/zh-SG/zh-Hans/bare zh -> "zh-Hans";
+ * zh-TW/zh-HK/zh-MO/zh-Hant -> "zh-Hant". Never Traditional -> Simplified.
+ */
 export function resolveLang(tag: string | null | undefined): Lang | null {
-  const primary = (tag ?? "").toLowerCase().split(/[-_]/)[0] ?? "";
-  return primary in TABLE ? (primary as Lang) : null;
+  const parts = (tag ?? "").toLowerCase().split(/[-_]/);
+  const primary = parts[0] ?? "";
+  if (primary === "zh") {
+    return parts.some((p) => p === "hant" || p === "tw" || p === "hk" || p === "mo")
+      ? "zh-Hant"
+      : "zh-Hans";
+  }
+  return Object.prototype.hasOwnProperty.call(TABLE, primary) ? (primary as Lang) : null;
 }
 
 /**

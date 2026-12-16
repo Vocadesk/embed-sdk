@@ -174,6 +174,8 @@ export function mountChatShadow(
     S = stringsFor(lang);
     launcher.dir = dirFor(lang);
     panel.dir = dirFor(lang);
+    launcher.lang = lang; // lets the browser pick zh-Hans / zh-Hant glyphs
+    panel.lang = lang;
     launcher.setAttribute("aria-label", customLabel || S.chatWithUs);
     title.textContent = customLabel || S.chatWithUs;
     closeBtn.setAttribute("aria-label", S.closeChat);

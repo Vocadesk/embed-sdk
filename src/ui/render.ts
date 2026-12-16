@@ -154,6 +154,7 @@ export function mountShadow(
   function applyLang(): void {
     S = stringsFor(lang);
     btn.dir = dirFor(lang);
+    btn.lang = lang; // lets the browser pick zh-Hans / zh-Hant glyphs
     btn.setAttribute("aria-label", S.startAria);
     closeBtn.setAttribute("aria-label", S.endCall);
   }

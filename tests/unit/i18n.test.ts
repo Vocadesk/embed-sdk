@@ -4,7 +4,7 @@ import { mountShadow } from "../../src/ui/render";
 import { mountChatShadow } from "../../src/ui/render-chat";
 import { requestToken } from "../../src/api";
 
-const LANGS: Lang[] = ["en", "he", "fr", "es", "it", "pt"];
+const LANGS: Lang[] = ["en", "he", "fr", "es", "it", "pt", "zh-Hans", "zh-Hant", "ru"];
 
 /** The widget uses a closed shadow root; capture it so tests can look inside. */
 function captureShadow(): { root: () => ShadowRoot } {
@@ -39,6 +39,22 @@ describe("string table", () => {
     }
   });
 
+  it("zh-Hant is its own table and never the Simplified one", () => {
+    const hans = stringsFor("zh-Hans");
+    const hant = stringsFor("zh-Hant");
+    expect(hant).not.toBe(hans);
+    expect(hant.startCall).not.toBe(hans.startCall);
+    expect(resolveLang("zh-TW")).toBe("zh-Hant");
+    // Simplified-only characters must not appear in the Traditional table.
+    for (const v of Object.values(hant)) {
+      expect(v).not.toMatch(/[开话连续发过这个说请问为页们时见现点关从还进麦风钮线错误态闭终结]/u);
+    }
+  });
+
+  it("there is no bare zh table", () => {
+    expect(stringsFor("zh" as Lang)).toBeUndefined();
+  });
+
   it("only Hebrew is right-to-left", () => {
     expect(LANGS.filter((l) => dirFor(l) === "rtl")).toEqual(["he"]);
   });
@@ -51,7 +67,7 @@ describe("resolveLang / pickLang", () => {
     ["pt-PT", "pt"], ["pt-BR", "pt"], ["pt_BR", "pt"], ["FR", "fr"],
   ])("%s -> %s", (tag, lang) => expect(resolveLang(tag)).toBe(lang));
 
-  it.each([undefined, null, "", "de-DE", "xx"])("unsupported %p -> null", (tag) => {
+  it.each([undefined, null, "", "de-DE", "xx", "constructor", "toString"])("unsupported %p -> null", (tag) => {
     expect(resolveLang(tag)).toBeNull();
   });
 
@@ -108,6 +124,7 @@ describe("voice widget", () => {
     expect(label()).toBe(S.startCall);
     expect(btn.getAttribute("aria-label")).toBe(S.startAria);
     expect(btn.dir).toBe(l === "he" ? "rtl" : "ltr");
+    expect(btn.lang).toBe(l);
     expect(btn.querySelector(".close")!.getAttribute("aria-label")).toBe(S.endCall);
     for (const [state, key] of [
       ["requesting_mic", "allowMic"], ["mic_denied", "micBlocked"], ["connecting", "connecting"],
@@ -169,6 +186,7 @@ describe("chat widget", () => {
     const dir = l === "he" ? "rtl" : "ltr";
     expect((r.querySelector(".launcher") as HTMLElement).dir).toBe(dir);
     expect((r.querySelector(".panel") as HTMLElement).dir).toBe(dir);
+    expect((r.querySelector(".panel") as HTMLElement).lang).toBe(l);
 
     h.setState("connecting");
     h.setState("ended");
